@@ -25,6 +25,9 @@
   --button-radius: 14px;
   --button-surface: var(--paper);
   --button-primary: var(--green);
+  --display-font: ui-rounded, "Trebuchet MS", system-ui, sans-serif;
+  --surface-soft: #f4f3e9;
+  --shadow-panel: 0 12px 32px rgb(32 56 44 / 18%);
   --safe-top: max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px));
   --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px));
   --safe-left: max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px));
@@ -395,7 +398,7 @@ button { font: inherit; }
 .account-hud .score-card span { text-align: center; }
 .account-hud .score-card strong { overflow: hidden; font-size: clamp(26px, 7.8cqw, 31.2px); line-height: 1; text-overflow: ellipsis; white-space: nowrap; }
 .account-hud .hud-actions { order: 3; flex: 0 0 auto; gap: 4px; margin-left: 0; }
-.account-hud .hud-actions .menu-trigger { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+.account-hud .hud-actions .menu-trigger { width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: 24px; }
 .account-wallet { position: relative; z-index: 6; display: flex; min-width: 0; justify-content: flex-end; pointer-events: auto; }
 .wallet-summary-button { position: relative; display: flex; width: 100%; min-width: 0; min-height: 44px; align-items: center; justify-content: space-around; gap: 3px; padding: 3px 4px; border: 1px solid var(--line); border-radius: 13px; color: var(--ink); background: rgb(255 253 247 / 95%); box-shadow: 0 2px 8px rgb(43 66 51 / 9%); font: inherit; cursor: pointer; }
 .wallet-total { display: inline-flex; min-width: 0; flex: 1 1 0; align-items: center; justify-content: center; gap: 3px; overflow: hidden; color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
@@ -416,19 +419,24 @@ button { font: inherit; }
 .game-frame.running .account-wallet { display: none; }
 .game-frame:not(.running) .screen-card { inset: 0; align-items: center; justify-content: center; overflow: hidden; padding: 48px 10px; }
 @container game-frame (max-width: 240px) { .game-frame:not(.running) .screen-card { padding-block: 88px 18px; } }
-.game-frame:not(.running) .screen-panel { width: min(100%, 328px); max-height: 100%; overflow: auto; padding: 15px 17px 13px; border: 1px solid rgb(255 255 255 / 78%); border-radius: 20px; background: rgb(255 253 244 / 95%); box-shadow: 0 10px 30px rgb(32 56 44 / 18%); backdrop-filter: blur(8px); }
-.game-frame:not(.running) .screen-panel h1, .settings-dialog-header h2 { color: var(--ink); font-family: ui-rounded, "Trebuchet MS", system-ui, sans-serif; font-weight: 850; letter-spacing: -.045em; }
+.game-frame:not(.running) .screen-panel { width: min(100%, 320px); max-height: 100%; overflow: auto; overscroll-behavior: contain; padding: var(--space-5); border: 1px solid var(--line); border-radius: 24px; background: var(--paper); box-shadow: var(--shadow-panel); pointer-events: auto; }
+.game-frame:not(.running) .screen-panel h1, .settings-dialog-header h2 { color: var(--ink); font-family: var(--display-font); font-weight: 850; letter-spacing: -.045em; }
 .game-frame:not(.running) .screen-panel h1 { margin: 0 0 8px; font-size: clamp(25px, 7cqw, 32px); line-height: 1.02; }
 .game-frame:not(.running) .eyebrow { display: none; }
-.game-frame:not(.running) .primary-button { position: sticky; bottom: 0; justify-content: center; width: 100%; min-height: 52px; margin: 8px 0 0; border: 1px solid #c88d20; border-radius: 15px; color: #233528; background: var(--gold); box-shadow: 0 3px 0 #bd8420, 0 7px 16px rgb(124 83 12 / 16%); font-size: 17px; font-weight: 800; }
+.game-frame:not(.running) .primary-button { justify-content: center; width: 100%; min-height: 52px; margin: var(--space-3) 0 0; border: 1px solid #c88d20; border-radius: 15px; color: #233528; background: var(--gold); box-shadow: 0 3px 0 #bd8420, 0 7px 16px rgb(124 83 12 / 16%); font-size: 17px; font-weight: 800; }
+.account-panel > .control-button { width: 100%; margin-top: var(--space-2); white-space: normal; }
+.game-frame:not(.running) .account-panel > .primary-button { position: sticky; bottom: 0; z-index: 1; }
 .game-frame:not(.running) .primary-button:hover:not(:disabled) { background: #edbd5b; }
 .game-frame:not(.running) .primary-button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #bd8420; }
 .account-settlement-details { margin-top: 7px; text-align: left; }
 .account-settlement-details summary { min-height: 36px; padding: 9px 2px 0; border-top: 1px solid var(--line); color: var(--green-dark); font-size: 13px; font-weight: 750; cursor: pointer; }
 .account-settlement-details .account-settlement { margin: 7px 0 4px; }
 .account-reward-note { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.35; }
-.game-frame:not(.running) .result-score { margin: 3px 0 5px; color: var(--ink); font-family: ui-rounded, "Trebuchet MS", system-ui, sans-serif; font-size: 44px; font-weight: 850; }
-.game-frame:not(.running) .earnings-summary { margin-top: 4px; }
+.game-frame:not(.running) .result-score { margin: 3px 0 var(--space-3); color: var(--ink); font-family: var(--display-font); font-size: clamp(30px, 12cqw, 52px); font-weight: 850; }
+.flight-kicker + h1 { text-wrap: balance; }
+.earnings-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-2); }
+.earnings-summary dt { grid-column: 1 / -1; color: var(--muted); font-size: 12px; font-weight: 700; }
+.earnings-summary dd { margin: 0; padding: var(--space-2) var(--space-1); border-radius: 10px; background: var(--surface-soft); font-weight: 700; overflow-wrap: anywhere; }
 .game-frame:not(.running) .account-panel [role="status"] { margin: 4px 0; color: var(--green-dark); font-size: 13px; line-height: 1.35; }
 .account-panel .wallet-access-error { margin-inline: auto; }
 .hud-actions { gap: 8px; }
@@ -472,8 +480,20 @@ button { font: inherit; }
 .game-frame:not(.running) .account-hud .record-group strong { overflow: visible; overflow-wrap: anywhere; text-overflow: clip; white-space: normal; }
 @container game-frame (max-width: 360px) { .account-hud .account-shop-trigger { padding-inline: 6px; font-size: 12px; } }
 
-/* Keep the language choices in the dialog's scroll flow. */
-.language-select-listbox { position: static; max-height: none; margin-top: 6px; box-shadow: none; }
+/* Overlay the language choices without resizing or re-centering Settings. */
+.game-preferences-dialog { width: min(360px, 100%); padding: 16px; overflow: visible; }
+.game-preferences-dialog .settings-dialog-header { margin-bottom: 18px; }
+.game-preferences-dialog .settings-dialog-header h2 { font-size: 26px; }
+.game-preferences-dialog .locale-controls { gap: 8px; }
+.game-preferences-dialog .language-select-trigger,
+.game-preferences-dialog .language-select-option,
+.game-preferences-dialog .settings-audio .control-button { min-height: 52px; }
+.game-preferences-dialog .settings-audio { margin-top: 20px; }
+@container game-frame (max-height: 280px) {
+  .game-preferences-dialog .settings-dialog-header { margin-bottom: 6px; }
+  .game-preferences-dialog .settings-audio { margin-top: 8px; }
+  .game-preferences-dialog .language-select-listbox { inset-block: auto calc(100% + 4px); max-height: 76px; }
+}
 
 /* Browse the catalog as a collection, with the selected look up front. */
 .account-shop-dialog { gap: 12px; padding: 16px; }

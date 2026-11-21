@@ -18,7 +18,7 @@ of 110,000–450,000 and within 140,000 of the previous center. Moves of at leas
 The first hard bonus segment starts at block 6, 7 or 8 and repeats every
 seven blocks. Its three gates take a seeded ascent, descent or slalom shape.
 The wider interval after the third gate holds a three-coin reward. Ordinary
-coins and independently scheduled in-game Stars remain available. Only
+coins and independently scheduled Stars remain available. Only
 contact with a pickup adds it to the run's totals.
 
 ## Step and replay

@@ -39,7 +39,7 @@ There are no cross-service SQL reads. Completion receipts durably store verified
 facts; settlement credits the Economy ledger under a pinned policy. Shop debit,
 entitlement and purchase result share one transaction. The ledger is immutable,
 and the `wallet-audit` operator command compares it with stored balances.
-Pending rewards become spendable after settlement. Coins (`FEATHER`) and in-game Stars (`GAME_STAR`)
+Pending rewards become spendable after settlement. Coins (`FEATHER`) and Stars (`GAME_STAR`)
 are internal balances. The [account](../contracts/http/account-auth-v1.md),
 [run](../contracts/http/core-run-v1.md), and
 [wallet](../contracts/http/economy-wallet-v1.md) contracts define the APIs.

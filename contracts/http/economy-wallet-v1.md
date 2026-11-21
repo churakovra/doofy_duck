@@ -101,7 +101,7 @@ verified-pickups-v2-stars.
 
 Policy verified-pickups-v3-wetland accepts simulation 2.0.0, generator 2.0.0,
 config dd-v2-wetland-v1. It preserves 1:1 FEATHER/GAME_STAR credit, the 30-coin
-cap across lives and uncapped in-game Stars. Existing runs retain this policy.
+cap across lives and uncapped Stars. Existing runs retain this policy.
 
 Policy verified-pickups-v4-varied-obstacles accepts exactly simulation 2.1.0,
 generator 2.1.0, config dd-v2-varied-obstacles-v1 for existing runs. Policy
@@ -111,7 +111,7 @@ credit, the 30-FEATHER run cap and existing Star rules; no cap migration is
 required. Policy verified-pickups-v6-currency-formations accepts exactly
 simulation 2.3.0, generator 2.3.0, config dd-v2-currency-formations-v1. It
 credits each individual FEATHER and GAME_STAR member at 1:1 under the same
-30-FEATHER run cap and uncapped in-game Star policy. Formations do not combine
+30-FEATHER run cap and uncapped Stars policy. Formations do not combine
 member values. Custom configurations and mismatched version/config tuples are
 ineligible. Core continues to accept eligible runs issued under this identity.
 

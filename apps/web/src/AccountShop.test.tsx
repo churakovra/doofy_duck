@@ -58,14 +58,14 @@ describe('account cosmetic shop', () => {
   it('shows exact account balances and asks for confirmation using the server quote before buying', async () => {
     await act(async () => { render(); await Promise.resolve(); await Promise.resolve(); });
     expect(host.textContent).toContain('900,719,925,474,099,312,345');
-    expect(host.textContent).toContain('In-game Stars are separate from Telegram Stars (XTR).');
+    expect(host.textContent).toContain('Stars are separate from Telegram Stars (XTR).');
     click('.account-shop-item:nth-child(2)');
-    expect(host.querySelector('.account-shop-actions button')?.textContent).toContain('Buy · 20 Coins');
+    expect(host.querySelector('.account-shop-actions button')?.textContent).toBe('20 Coins');
     await act(async () => { host.querySelector<HTMLButtonElement>('.account-shop-actions button')!.click(); await Promise.resolve(); });
 
     expect(host.textContent).toContain('20 Coins');
     expect(host.querySelector('.account-shop-confirmation')?.textContent).toContain('Mint');
-    expect(host.querySelector('.account-shop-confirmation .primary-button')?.textContent).toContain('Buy · 20 Coins');
+    expect(host.querySelector('.account-shop-confirmation .primary-button')?.textContent).toBe('20 Coins');
     expect(host.querySelector('.account-shop-actions button')).toBeNull();
     expect(api.shopPurchase).not.toHaveBeenCalled();
     await act(async () => { host.querySelector<HTMLButtonElement>('.account-shop-confirmation .primary-button')!.click(); await Promise.resolve(); await Promise.resolve(); });
@@ -101,7 +101,7 @@ describe('account cosmetic shop', () => {
     click('.account-shop-item:nth-child(2)');
     expect(host.querySelector('.account-shop-actions button')?.textContent).toContain('20 Coins');
     await act(async () => { host.querySelector<HTMLButtonElement>('.account-shop-actions button')!.click(); await Promise.resolve(); });
-    expect(host.querySelector('.account-shop-confirmation .primary-button')?.textContent).toContain('Buy · 25 Coins');
+    expect(host.querySelector('.account-shop-confirmation .primary-button')?.textContent).toBe('25 Coins');
     expect(api.shopPurchase).not.toHaveBeenCalled();
   });
 
@@ -138,7 +138,7 @@ describe('account cosmetic shop', () => {
     api = buildApi({ shopCatalog: vi.fn().mockResolvedValue({ ...catalog, items: catalog.items.map((item) => item.item_id === 'mint' ? { ...item, available: false } : item) }) });
     await act(async () => { render(); await Promise.resolve(); await Promise.resolve(); });
     click('.account-shop-item:nth-child(2)');
-    expect(host.querySelector('.account-shop-actions button')?.textContent).toContain('Buy');
+    expect(host.querySelector('.account-shop-actions button')?.getAttribute('aria-label')).toMatch(/^Buy /);
     expect(host.querySelector<HTMLButtonElement>('.account-shop-actions button')?.disabled).toBe(true);
     expect(api.shopQuote).not.toHaveBeenCalled();
   });
@@ -282,5 +282,51 @@ describe('account cosmetic shop', () => {
     expect(host.querySelector('.wallet-access-error')).toBeNull();
     expect([...host.querySelectorAll('button')].some((button) => button.textContent === 'Try again' || button.textContent === 'Refresh')).toBe(false);
     expect(host.querySelector('.account-shop-item')).not.toBeNull();
+  });
+
+  it('shows both balances as labelled rows in the shop header', async () => {
+    await act(async () => { render(); await Promise.resolve(); await Promise.resolve(); });
+    const rows = [...host.querySelectorAll<HTMLElement>('.account-shop-wallet .commerce-balance')];
+
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.textContent).toContain('Coins');
+    expect(rows[0]?.textContent).toContain('900,719,925,474,099,312,345');
+    expect(rows[1]?.querySelector('dt')?.textContent).toBe('★Stars');
+    expect(rows[1]?.textContent).toContain('100');
+  });
+
+  it('marks catalog cards with owned, equipped and available states', async () => {
+    await act(async () => { render(); await Promise.resolve(); await Promise.resolve(); });
+    const cards = [...host.querySelectorAll<HTMLElement>('.account-shop-item')];
+
+    expect(cards[0]?.className).toContain('commerce-item--equipped');
+    expect(cards[1]?.className).toContain('commerce-item--available');
+    expect(cards[1]?.className).not.toContain('commerce-item--owned');
+  });
+
+  it('dismisses from the backdrop without discarding purchase recovery', async () => {
+    const purchasePost = deferred<unknown>();
+    api = buildApi({
+      shopPurchase: vi.fn().mockReturnValue(purchasePost.promise),
+      shopPurchaseLookup: vi.fn().mockRejectedValue(new AccountApiError(404, 'http_404')),
+    });
+    await act(async () => { render(); await Promise.resolve(); await Promise.resolve(); });
+    click('.account-shop-item:nth-child(2)');
+    await act(async () => { host.querySelector<HTMLButtonElement>('.account-shop-actions button')!.click(); await Promise.resolve(); });
+    await act(async () => { host.querySelector<HTMLButtonElement>('.account-shop-confirmation .primary-button')!.click(); await Promise.resolve(); });
+    const stored = JSON.parse(localStorage.getItem('doofy-duck:account-shop-pending:v1')!)['account-a'];
+
+    await act(async () => {
+      const backdrop = host.querySelector<HTMLElement>('.account-shop-backdrop')!;
+      backdrop.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      backdrop.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+      backdrop.click();
+    });
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    render(false);
+    purchasePost.reject(new AccountApiError(0, 'network_error'));
+    await act(async () => { await purchasePost.promise.catch(() => undefined); await Promise.resolve(); await Promise.resolve(); });
+
+    expect(JSON.parse(localStorage.getItem('doofy-duck:account-shop-pending:v1')!)['account-a']).toEqual(stored);
   });
 });

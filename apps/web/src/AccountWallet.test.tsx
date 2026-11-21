@@ -27,9 +27,9 @@ describe('AccountWallet', () => {
     await act(async () => { root.render(<AccountWallet {...props} />); });
     await vi.waitFor(() => expect(host.textContent).toContain('42'));
     expect(host.querySelector('.wallet-summary-button')?.textContent).not.toContain('Монеты');
-    expect(host.querySelector('.wallet-summary-button')?.textContent).not.toContain('Игровые звёзды');
+    expect(host.querySelector('.wallet-summary-button')?.textContent).not.toContain('Звёзды');
     expect(host.querySelector('.wallet-summary-button')?.getAttribute('aria-label')).toContain('Монеты: 42');
-    expect(host.querySelector('.wallet-summary-button')?.getAttribute('aria-label')).toContain('Игровые звёзды: 0');
+    expect(host.querySelector('.wallet-summary-button')?.getAttribute('aria-label')).toContain('Звёзды: 0');
     expect(host.querySelector('svg.wallet-token.coin-token[aria-hidden="true"]')).not.toBeNull();
 
     await act(async () => { host.querySelector<HTMLButtonElement>('.wallet-summary-button')?.click(); });
@@ -82,6 +82,33 @@ describe('AccountWallet', () => {
     expect(host.querySelector('.wallet-summary-button')?.textContent).toContain('1,234,567');
     expect(host.querySelector('.wallet-summary-button')?.textContent).toContain('300');
     expect(host.querySelector('.wallet-sync-indicator, [role="alert"], [role="dialog"]')).toBeNull();
+  });
+
+  it('lists labelled balances in the wallet popup', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    const api = { walletBalances: vi.fn().mockResolvedValue({ balances: [{ currency: 'FEATHER', balance: '42' }, { currency: 'GAME_STAR', balance: '7' }] }) };
+    host = document.createElement('div'); document.body.append(host); root = createRoot(host);
+    await act(async () => { root.render(<AccountWallet api={api as never} accountId="popup-rows" sessionEpoch={1} locale="ru" messages={messagesRu} refreshKey={0} suspended={false} settlement={null} />); });
+    await vi.waitFor(() => expect(host.querySelector('.wallet-summary-button')?.textContent).toContain('42'));
+    await act(async () => { host.querySelector<HTMLButtonElement>('.wallet-summary-button')?.click(); });
+    const rows = [...host.querySelectorAll<HTMLElement>('.wallet-popup .commerce-balance')];
+
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.textContent).toContain('Монеты');
+    expect(rows[0]?.textContent).toContain('42');
+    expect(rows[1]?.textContent).toContain('Звёзды');
+    expect(rows[1]?.textContent).toContain('7');
+  });
+
+  it('keeps unknown popup balances as a dash after a failed read', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    const api = { walletBalances: vi.fn().mockRejectedValueOnce(new Error('offline')) };
+    host = document.createElement('div'); document.body.append(host); root = createRoot(host);
+    await act(async () => { root.render(<AccountWallet api={api as never} accountId="unknown-rows" sessionEpoch={1} locale="ru" messages={messagesRu} refreshKey={0} suspended={false} settlement={null} />); });
+    const rows = [...host.querySelectorAll<HTMLElement>('.wallet-popup .commerce-balance')];
+
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.querySelector('strong')?.textContent)).toEqual(['—', '—']);
   });
 
   it('clears old-account totals and ignores a late read from the previous account', async () => {

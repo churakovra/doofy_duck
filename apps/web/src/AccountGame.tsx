@@ -9,7 +9,8 @@ import { AccountShop } from './AccountShop';
 import { AccountWallet, type WalletSettlementStatus } from './AccountWallet';
 import { AccountHud } from './AccountHud';
 import { accountEquipmentAppearance, DEFAULT_EQUIPMENT, type Equipment } from './account-shop-assets';
-import { formatCountUnit, formatNumber, useLocale } from './locale';
+import { useLocale } from './locale';
+import { FlightInstructions, FlightPanel, FlightResult } from './FlightPanels';
 import { useGameAudio } from './useGameAudio';
 import { useGameRun } from './useGameRun';
 import { loadTelegramWebApp, TelegramWebAppUnavailableError } from './telegram-web-app';
@@ -780,9 +781,10 @@ export function AccountGame() {
     <div className="game-viewport"><div className={`game-frame ready${verifiedRun ? ' result-screen' : ''}`} ref={frameRef}>
       <div className="stage" aria-label={messages.gameFieldLabel}><GameCanvas getState={() => snapshot?.state ?? EMPTY_STATE} onReady={canvasReady} appearance={appearance} /></div>
       {renderHud()}
-      <section className="screen-card" aria-live="polite"><div className="screen-panel account-panel">
+      <FlightPanel title={screen === 'idle' && verifiedRun ? messages.completedHeading : messages.lobbyHeading}
+        kicker={screen === 'idle' && account && !lobbyRendererError ? (verifiedRun ? messages.completedFlightEyebrow : messages.smallFlightEyebrow) : undefined}>
         {screen === 'signed-out' && <>
-          {error && <GameButton variant="control" onClick={() => void retryAuthentication()} disabled={busy}>{messages.accountRetry}</GameButton>}
+          {error ? <><p className="wallet-access-error" role="alert">{error}</p><GameButton variant="primary" onClick={() => void retryAuthentication()} disabled={busy}>{messages.accountRetry}</GameButton></> : <p role="status">{messages.accountLoading}</p>}
         </>}
         {screen === 'loading' && <p role="status">{messages.accountLoading}</p>}
         {screen === 'recovering' && <><p role="status">{error || notice || messages.accountConnectionRestoring}</p>{snapshot && account && <GameButton variant="control" onClick={() => void reconcile(snapshot, account)} disabled={busy}>{messages.accountStatusRetry}</GameButton>}{snapshot?.status === 'active' && trace && <GameButton variant="control" className="account-mode-button" onClick={() => void abandon()} disabled={busy}>{messages.accountAbandon}</GameButton>}</>}
@@ -790,14 +792,10 @@ export function AccountGame() {
           <p role="alert" className="error-copy">{messages[lobbyRendererError]}</p>
           <GameButton variant="primary" onClick={() => window.location.reload()}>{messages.reloadPageButton}</GameButton>
         </> : <>
-          <p className="flight-kicker">{verifiedRun ? messages.completedFlightEyebrow : messages.smallFlightEyebrow}</p>
-          <h1>{verifiedRun ? messages.completedHeading : messages.lobbyHeading}</h1>
-          {!verifiedRun && <p className="flight-instruction">{messages.readyInstructionFirstLine} {messages.readyInstructionSecondLine}</p>}
+          {!verifiedRun && <FlightInstructions messages={messages} />}
           {statusMessage && <p role="status">{statusMessage}</p>}
-          {verifiedRun && <>
-            <p className="result-score">{formatNumber(locale, verifiedRun.score)} <span>{formatCountUnit(locale, 'score', verifiedRun.score)}</span></p>
-            <p className="earnings-summary"><span>{messages.accountVerifiedPickupsLabel}</span><strong>{formatNumber(locale, verifiedRun.totals.FEATHER ?? 0)} {messages.feathersShortLabel}</strong><strong>{formatNumber(locale, verifiedRun.totals.GAME_STAR ?? 0)} {messages.gameStarsShortLabel}</strong></p>
-          </>}
+          {verifiedRun && <FlightResult locale={locale} messages={messages} score={verifiedRun.score}
+            feathers={verifiedRun.totals.FEATHER ?? 0} stars={verifiedRun.totals.GAME_STAR ?? 0} />}
           {(snapshot?.status === 'rejected' || snapshot?.status === 'completion_pending') && <GameButton variant="control" onClick={() => void checkStatus()} disabled={busy}>{messages.accountStatusRetry}</GameButton>}
           {!snapshot || snapshot.status === 'completed' || snapshot.status === 'rejected' || snapshot.status === 'abandoned' || snapshot.verificationStatus === 'verified' ? <GameButton variant="primary" onClick={() => void createRun()} disabled={busy}>{verifiedRun ? messages.accountPlayAgain : messages.accountStart}</GameButton> : null}
         </>)}
@@ -807,9 +805,9 @@ export function AccountGame() {
         </>}
         {screen === 'locked' && <p role="alert">{error || messages.accountWriterBusy}</p>}
         {screen === 'idle' && reauthRequired && <GameButton variant="control" onClick={() => void reauthenticate()} disabled={busy}>{messages.accountRetry}</GameButton>}
-        {error && screen !== 'takeover' && <p className="wallet-access-error" role="alert">{error}</p>}
-        {notice && <p role="status">{notice}</p>}
-      </div></section>
+        {error && screen !== 'takeover' && screen !== 'locked' && screen !== 'recovering' && screen !== 'signed-out' && <p className="wallet-access-error" role="alert">{error}</p>}
+        {notice && screen !== 'recovering' && <p role="status">{notice}</p>}
+      </FlightPanel>
       {storage.persistent === false && <footer className="wallet-status-strip"><p className="wallet-storage not-saved">{messages.accountStorageWarning}</p></footer>}
     </div></div>
   </main>;
@@ -863,13 +861,17 @@ function AccountFlight(props: FlightProps) {
       <div className="stage" aria-label={messages.gameFieldLabel}><GameCanvas getState={run.getState} onReady={run.acceptRenderer} getFeedback={run.getFeedback} appearance={props.appearance} /></div>
       {props.renderHud(run.phase === 'RUNNING' ? run.score : undefined)}
       {(props.error || props.notice || props.storageWarning || props.retryAuthentication) && <footer className="wallet-status-strip"><p role={props.error ? 'alert' : 'status'} className={`wallet-storage${props.storageWarning ? ' not-saved' : ''}`}>{props.error || props.notice || (props.storageWarning ? messages.accountStorageWarning : '')}</p>{props.retryAuthentication && <GameButton variant="control" onClick={props.retryAuthentication} disabled={props.busy}>{messages.accountRetry}</GameButton>}</footer>}
-      {run.phase !== 'RUNNING' && <section className="screen-card" aria-live="polite"><div className="screen-panel account-panel">
+      {run.phase !== 'RUNNING' && <FlightPanel
+        title={run.runtimeError ? messages.lobbyHeading : run.phase === 'DEAD' ? messages.completedHeading
+          : run.phase === 'PAUSED' ? (run.flightCapReached ? messages.accountPendingVerification : messages.pausedHeading) : messages.lobbyHeading}
+        kicker={run.runtimeError ? undefined : run.phase === 'DEAD' ? messages.completedFlightEyebrow
+          : run.phase === 'PAUSED' ? messages.pauseEyebrow : messages.smallFlightEyebrow}>
         {run.runtimeError ? <><p role="alert" className="error-copy">{messages[run.runtimeError]}</p><GameButton variant="primary" onClick={() => window.location.reload()}>{messages.reloadPageButton}</GameButton></> : <>
-          {run.phase === 'READY' && <><p className="flight-kicker">{messages.smallFlightEyebrow}</p><h1>{messages.lobbyHeading}</h1><p className="flight-instruction">{messages.readyInstructionFirstLine} {messages.readyInstructionSecondLine}</p><GameButton variant="primary" onClick={start} disabled={!run.rendererReady || props.busy}>{messages.startFlightButton} <span>{messages.forwardGlyph}</span></GameButton></>}
-          {run.phase === 'PAUSED' && <><p className="eyebrow">{messages.pauseEyebrow}</p><h1>{run.flightCapReached ? messages.accountPendingVerification : messages.pausedHeading}</h1><GameButton variant="primary" onClick={run.flightCapReached ? props.onFinish : start} disabled={!run.rendererReady || props.busy}>{run.flightCapReached ? messages.accountStatusRetry : messages.accountResume}</GameButton><GameButton variant="control" className="account-mode-button" onClick={props.onAbandon} disabled={props.busy}>{messages.accountAbandon}</GameButton></>}
-          {run.phase === 'DEAD' && <><p className="eyebrow">{messages.completedFlightEyebrow}</p><h1>{messages.completedHeading}</h1><p className="result-score">{formatNumber(locale, run.score)} <span>{formatCountUnit(locale, 'score', run.score)}</span></p><p className="earnings-summary"><span>{messages.accountVerifiedPickupsLabel}</span><strong>{formatNumber(locale, feathers)} {messages.feathersShortLabel}</strong><strong>{formatNumber(locale, stars)} {messages.gameStarsShortLabel}</strong></p><GameButton variant="primary" onClick={props.onFinish} disabled={props.busy}>{messages.menuLabel}</GameButton></>}
+          {run.phase === 'READY' && <><FlightInstructions messages={messages} /><GameButton variant="primary" onClick={start} disabled={!run.rendererReady || props.busy}>{messages.startFlightButton} <span aria-hidden="true">{messages.forwardGlyph}</span></GameButton></>}
+          {run.phase === 'PAUSED' && <><GameButton variant="primary" onClick={run.flightCapReached ? props.onFinish : start} disabled={!run.rendererReady || props.busy}>{run.flightCapReached ? messages.accountStatusRetry : messages.accountResume}</GameButton><GameButton variant="control" className="account-mode-button" onClick={props.onAbandon} disabled={props.busy}>{messages.accountAbandon}</GameButton></>}
+          {run.phase === 'DEAD' && <><FlightResult locale={locale} messages={messages} score={run.score} feathers={feathers} stars={stars} /><GameButton variant="primary" onClick={props.onFinish} disabled={props.busy}>{messages.menuLabel}</GameButton></>}
         </>}
-      </div></section>}
+      </FlightPanel>}
     </div></div>
   </main>;
 }

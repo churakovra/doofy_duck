@@ -49,7 +49,7 @@ run does not prove that a human played it.
 - Owned/equipped skins and backgrounds, with a shop offering a specific item at
   a visible price. Actual Telegram Stars purchases are part of this release;
   products, prices, and fulfillment details still need specification.
-- At most **one continue per run**, purchased with in-game Stars, preserving the
+- At most **one continue per run**, purchased with Stars, preserving the
   score. Its price and safe-resume behavior require a separate design. Starting
   a new run is free; collected currency is not held hostage to a continue.
 - Russian and English player-facing text.

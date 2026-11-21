@@ -15,7 +15,7 @@ const legacyFixture = JSON.parse(readFileSync('contracts/simulation/golden-v1.js
   cases: { initialState: RunState }[];
 };
 
-describe('scheduled game Stars', () => {
+describe('scheduled Stars', () => {
   it('matches the independently authored schedule vectors', () => {
     for (const example of authoredSchedule.cases) {
       const descriptor = createRunDescriptor({ runId: `star-vector-${example.seed}`, seed: example.seed }, PRIOR_DEFAULT_CONFIG);

@@ -200,6 +200,8 @@ describe('account run transport', () => {
     expect(saved.pending).toHaveLength(1);
     await act(async () => { acknowledge(runSnapshot({ status: 'completed', verificationStatus: 'verified', deliveryStatus: 'delivered', checkpointSequence: 0, activeTicks: 1 })); });
     await vi.waitFor(() => expect(host.querySelector('.account-panel .primary-button')?.textContent).toBe(messagesRu.accountPlayAgain));
+    const panel = host.querySelector('.screen-card')!;
+    expect(document.getElementById(panel.getAttribute('aria-labelledby') ?? '')?.textContent).toBe(messagesRu.completedHeading);
   });
 
   it.each([new AccountApiError(401, 'unauthorized'), new AccountApiError(409, 'account_session_identity_mismatch')])('offers authentication recovery after a delayed terminal checkpoint failure: %s', async (reason) => {
@@ -272,7 +274,7 @@ describe('account run transport', () => {
     expect(host.querySelector('.game-frame.result-screen')).not.toBeNull();
     expect(host.querySelector('.account-hud .account-shop-trigger')).toBeTruthy();
     expect(host.querySelector('.account-panel .wallet-disclaimer')).toBeNull();
-    expect(host.querySelector('.earnings-summary span')?.textContent).toBe('Находки');
+    expect(host.querySelector('.earnings-summary dt')?.textContent).toBe('Находки');
     expect(host.querySelector('.account-panel')?.textContent).not.toContain('ожидает проверки');
     expect(harness.gameAppearance).toEqual(accountEquipmentAppearance(equipment));
   });
@@ -624,7 +626,7 @@ describe('account run transport', () => {
     expect(host.querySelector('.account-panel .account-shop-trigger')).toBeNull();
     expect(host.querySelector('.account-panel .account-settlement-details')).toBeNull();
     expect(host.querySelector('.account-panel .wallet-disclaimer, .account-panel .account-reward-note')).toBeNull();
-    expect(host.querySelector('.earnings-summary span')?.textContent).toBe('Находки');
+    expect(host.querySelector('.earnings-summary dt')?.textContent).toBe('Находки');
     expect(host.querySelector('.account-panel')?.textContent).not.toContain('Проверено');
     expect(host.querySelector('.account-panel')?.textContent).not.toContain('ожидает проверки');
     expect(host.querySelector('.account-wallet')).not.toBeNull();

@@ -1,0 +1,396 @@
+/*
+ * Commerce surfaces: the shop dialog and the HUD wallet.
+ * Scoped to .account-shop-dialog and .account-wallet so the shared game stylesheet
+ * keeps ownership of the lobby, HUD placement and global buttons.
+ * Colours are derived from the warm paper / green / gold tokens in style.css.
+ */
+
+.account-shop-dialog,
+.account-wallet {
+  --commerce-panel: var(--paper, #fffdf7);
+  --commerce-raised: color-mix(in srgb, var(--ink, #263b32) 5%, var(--paper, #fffdf7));
+  --commerce-soft: color-mix(in srgb, var(--green, #426b53) 10%, var(--paper, #fffdf7));
+  --commerce-border: color-mix(in srgb, var(--ink, #263b32) 14%, transparent);
+  --commerce-gold-line: color-mix(in srgb, var(--gold, #d39a31) 45%, transparent);
+  --commerce-gold-wash: color-mix(in srgb, var(--gold, #d39a31) 12%, var(--paper, #fffdf7));
+}
+
+/* Solid equivalents for webviews without color-mix support. */
+@supports not (background: color-mix(in srgb, red, blue)) {
+  .account-shop-dialog,
+  .account-wallet {
+    --commerce-raised: #f5f2e7;
+    --commerce-soft: #e9eee2;
+    --commerce-border: #e0dbc9;
+    --commerce-gold-line: #e3c27e;
+    --commerce-gold-wash: #fbf3df;
+  }
+}
+
+.account-shop-dialog {
+  --commerce-pad: 16px;
+  width: min(560px, 100%);
+  gap: 12px;
+  padding: var(--commerce-pad) var(--commerce-pad) calc(var(--commerce-pad) + var(--safe-bottom, 0px));
+  border-color: var(--commerce-border);
+  border-radius: 20px;
+  background: var(--commerce-panel);
+  color: var(--ink);
+}
+
+/* Shared dialog header: stays pinned so close/escape context never scrolls away. */
+.settings-backdrop .account-shop-dialog .settings-dialog-header {
+  position: sticky;
+  z-index: 3;
+  top: calc(-1 * var(--commerce-pad));
+  margin: calc(-1 * var(--commerce-pad)) calc(-1 * var(--commerce-pad)) 0;
+  padding: var(--commerce-pad) var(--commerce-pad) 10px;
+  border-bottom: 1px solid var(--commerce-border);
+  border-radius: 20px 20px 0 0;
+  background: var(--commerce-panel);
+}
+
+.account-shop-dialog .settings-dialog-header h2 { font-size: 24px; line-height: 1.1; }
+.account-shop-dialog .settings-close {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 13px;
+  background: var(--commerce-raised);
+  font-size: 20px;
+}
+
+/* Wallet totals: one labelled row per currency, with the exact value kept intact. */
+.account-shop-dialog .account-shop-wallet {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+}
+
+.account-shop-dialog .account-shop-wallet small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.commerce-balances { display: grid; gap: 6px; margin: 0; }
+
+.account-shop-wallet .commerce-balances {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 0;
+  padding: 6px 0;
+  border-radius: 12px;
+  background: var(--commerce-raised);
+}
+.account-shop-wallet .commerce-balance {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.account-shop-wallet .commerce-balance + .commerce-balance { border-inline-start: 1px solid var(--commerce-border); }
+
+.commerce-balance {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--commerce-border);
+  border-left: 3px solid var(--commerce-gold-line);
+  border-radius: 12px;
+  background: var(--commerce-raised);
+}
+
+.commerce-balance dt {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.commerce-balance dd { min-width: 0; margin: 0; }
+
+.commerce-balance strong {
+  color: var(--ink);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.commerce-balance .commerce-token { width: 17px; height: 17px; }
+
+.commerce-balance--feather { border-left-color: #d9a439; }
+.commerce-balance--game_star { border-left-color: #c18a22; }
+
+/* Feedback blocks. */
+.commerce-notice {
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--commerce-border);
+  border-radius: 12px;
+  color: var(--muted);
+  background: var(--commerce-raised);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.commerce-notice--info { color: var(--muted); }
+
+.commerce-notice--warning {
+  border-color: var(--commerce-gold-line);
+  color: #7d5b13;
+  background: var(--commerce-gold-wash);
+}
+
+.commerce-notice--success {
+  border-color: #bfd3bf;
+  border-color: color-mix(in srgb, var(--green) 32%, transparent);
+  color: var(--green-dark);
+  background: var(--commerce-soft);
+}
+
+.commerce-notice--error {
+  border-color: #dcc0b8;
+  border-color: color-mix(in srgb, var(--danger, #9d4639) 34%, transparent);
+  color: var(--danger, #9d4639);
+  background: #f8ece9;
+  background: color-mix(in srgb, var(--danger, #9d4639) 8%, var(--paper, #fffdf7));
+}
+
+/* Preview and selected-item summary. */
+.account-shop-dialog .commerce-preview .wardrobe-preview-art {
+  height: clamp(120px, 26cqh, 190px);
+  border: 1px solid var(--commerce-border);
+  border-radius: 18px;
+  background: var(--commerce-raised);
+}
+
+.account-shop-dialog .account-shop-selected {
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 2px 0;
+}
+
+.account-shop-dialog .account-shop-selected strong {
+  min-width: 0;
+  font-size: 18px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.account-shop-dialog .account-shop-selected span {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: var(--green-dark);
+  background: var(--commerce-soft);
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.account-shop-dialog .account-shop-selected.commerce-selected--available span {
+  color: #7d5b13;
+  background: var(--commerce-gold-wash);
+}
+
+/* Category switch. */
+.account-shop-dialog .account-shop-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--commerce-border);
+  border-radius: 14px;
+  background: var(--commerce-raised);
+  overflow: visible;
+}
+
+.account-shop-dialog .account-shop-tabs button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.account-shop-dialog .account-shop-tabs button[aria-pressed="true"] {
+  color: var(--green-dark);
+  background: var(--paper);
+  box-shadow: 0 1px 4px rgb(38 59 50 / 14%);
+}
+
+.account-shop-dialog .account-shop-tabs button[aria-pressed="true"]:hover { border-color: transparent; }
+
+/* Catalog cards: swatch, name, and the single most useful state. */
+.account-shop-dialog .account-shop-items { gap: 8px; padding: 2px 4px 8px; }
+
+.account-shop-dialog .account-shop-item {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 76px;
+  flex: 0 0 calc(46% - 4px);
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  column-gap: 10px;
+  row-gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--commerce-border);
+  border-radius: 14px;
+  background: var(--commerce-panel);
+  text-align: left;
+}
+
+.account-shop-dialog .account-shop-item:hover { border-color: color-mix(in srgb, var(--ink) 26%, transparent); }
+
+.account-shop-dialog .account-shop-item.selected {
+  border-color: var(--commerce-gold-line);
+  background: var(--commerce-gold-wash);
+  box-shadow: inset 0 0 0 1px var(--commerce-gold-line);
+}
+
+.account-shop-dialog .commerce-swatch {
+  grid-row: span 2;
+  align-self: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(38 59 50 / 18%);
+  border-radius: 12px;
+}
+
+.account-shop-dialog .account-shop-item-title { align-self: end; font-size: 14px; font-weight: 750; }
+.account-shop-dialog .account-shop-item-price { align-self: start; color: var(--muted); font-size: 11px; font-weight: 650; }
+.commerce-item--equipped .commerce-item-state { color: var(--green-dark); font-weight: 800; }
+.commerce-item--owned .commerce-item-state { color: var(--muted); }
+.commerce-item--equipped .commerce-swatch { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px color-mix(in srgb, var(--green) 62%, transparent); }
+.commerce-item--owned .commerce-swatch { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px color-mix(in srgb, var(--green) 34%, transparent); }
+
+.account-shop-dialog .commerce-empty {
+  margin: 0;
+  padding: 12px;
+  border: 1px dashed var(--commerce-border);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* Primary action stays reachable while the catalog scrolls. */
+.account-shop-dialog .account-shop-actions {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(-1 * var(--commerce-pad) - var(--safe-bottom, 0px));
+  min-height: 0;
+  margin-top: auto;
+  padding: 8px 0 4px;
+  background: linear-gradient(to bottom, transparent, var(--commerce-panel) 34%);
+}
+
+.account-shop-dialog .account-shop-actions .game-button { width: 100%; min-height: 50px; font-size: 16px; font-weight: 800; }
+
+/* Quote confirmation and unresolved-purchase recovery. */
+.account-shop-dialog .commerce-confirmation {
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid var(--commerce-gold-line);
+  border-radius: 16px;
+  background: var(--commerce-gold-wash);
+}
+
+.commerce-confirmation-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.commerce-confirmation-item span { min-width: 0; overflow-wrap: anywhere; }
+.commerce-confirmation-item strong { flex: 0 0 auto; color: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; }
+
+.commerce-confirmation-actions { display: grid; gap: 6px; }
+.account-shop-dialog .commerce-confirmation-actions button { min-height: 46px; }
+
+.account-shop-dialog .commerce-pending {
+  gap: 8px;
+  padding: 12px;
+  border-color: var(--commerce-gold-line);
+  background: var(--commerce-gold-wash);
+}
+
+.commerce-pending-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.commerce-pending-actions button { min-height: 44px; padding-inline: 8px; font-size: 12px; font-weight: 700; }
+
+.commerce-feedback { display: grid; gap: 6px; }
+.account-shop-dialog .commerce-feedback > .control-button { min-height: 44px; }
+
+/* Wallet summary and popup. */
+.account-wallet .wallet-summary-button {
+  border-color: var(--commerce-border);
+  border-radius: 13px;
+  background: var(--paper);
+}
+
+.account-wallet .wallet-summary-button:hover { border-color: #b6c3b5; }
+.account-wallet .wallet-total .commerce-token { width: 16px; height: 16px; }
+
+.account-wallet .wallet-popup {
+  width: min(320px, calc(100vw - 24px));
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--commerce-border);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 16px 40px rgb(28 50 37 / 24%);
+}
+
+.commerce-popup-heading { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; }
+.commerce-popup-heading strong { font-size: 15px; font-weight: 800; }
+.commerce-popup-heading .wallet-sync-indicator { position: static; flex: 0 0 auto; }
+
+.commerce-wallet-popup .commerce-balance { padding: 7px 9px; }
+.commerce-wallet-popup .commerce-balance strong { font-size: 14px; }
+
+.commerce-wallet-popup .commerce-stale { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.35; }
+
+.commerce-wallet-popup .wallet-refresh-button {
+  width: 100%;
+  min-height: 44px;
+  border-color: var(--commerce-border);
+  color: var(--green-dark);
+  background: var(--commerce-raised);
+  font-weight: 750;
+}
+
+.account-wallet .wallet-refresh-button:focus-visible,
+.account-wallet .wallet-summary-button:focus-visible { outline: 3px solid #8b5a09; outline-offset: 2px; }
+
+/* Short viewports keep the shop usable inside the 360x580 game frame. */
+@media (max-height: 620px) {
+  .account-shop-dialog { --commerce-pad: 12px; gap: 8px; }
+  .account-shop-dialog .commerce-preview .wardrobe-preview-art { height: clamp(96px, 22cqh, 150px); }
+  .account-shop-dialog .account-shop-item { min-height: 68px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-shop-dialog .account-shop-item,
+  .account-wallet .wallet-summary-button { transition: none; }
+}

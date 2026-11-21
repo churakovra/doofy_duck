@@ -36,6 +36,24 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('shared game settings menu', () => {
+  it('dismisses from the backdrop and restores focus', () => {
+    render(); openMenu();
+    const backdrop = host.querySelector('.settings-backdrop')!;
+    backdrop.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    backdrop.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    click(backdrop);
+    expect(host.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(menuTrigger());
+  });
+
+  it('does not dismiss when a drag starts inside and ends on the backdrop', () => {
+    render(); openMenu();
+    const backdrop = host.querySelector('.settings-backdrop')!;
+    host.querySelector('[role="dialog"]')!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    backdrop.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    click(backdrop);
+    expect(host.querySelector('[role="dialog"]')).not.toBeNull();
+  });
   it('shows language and audio settings', () => {
     render('ru'); openMenu();
     const dialog = host.querySelector('[role="dialog"]')!;
@@ -59,7 +77,7 @@ describe('shared game settings menu', () => {
     const dialog = host.querySelector<HTMLElement>('[role="dialog"]');
     expect(dialog?.getAttribute('aria-modal')).toBe('true');
     expect(dialog?.getAttribute('aria-label') ?? dialog?.getAttribute('aria-labelledby')).toBeTruthy();
-    expect(host.querySelector('[role="dialog"] h1, [role="dialog"] h2')).not.toBeNull();
+    expect(host.querySelector('[role="dialog"] h2')?.textContent).toBe(locale === 'ru' ? 'Меню' : 'Menu');
     expect(dialog?.contains(document.activeElement)).toBe(true);
   });
 

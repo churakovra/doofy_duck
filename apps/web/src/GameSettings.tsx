@@ -1,9 +1,9 @@
-import { createPortal } from 'react-dom';
+
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import { GameButton } from './GameButton';
 import { type Locale } from './locale';
 import type { MessageCatalog } from './messages.ru';
-import { useDialogKeyboard } from './useDialogKeyboard';
+import { GameDialog } from './GameDialog';
 
 type Props = {
   locale: Locale;
@@ -149,7 +149,6 @@ export function GameSettings({ locale, setLocale, messages, preferences, toggle,
     triggerRef.current?.focus();
   };
 
-  useDialogKeyboard(open, dialogRef, close);
 
   const openMenu = () => onOpenChange(true);
 
@@ -165,19 +164,8 @@ export function GameSettings({ locale, setLocale, messages, preferences, toggle,
     >
       <span aria-hidden="true">☰</span>
     </GameButton>
-    {open && portalContainer.current && createPortal(<div className="settings-backdrop" onPointerDown={(event) => event.stopPropagation()}>
-      <section
-        ref={dialogRef}
-        className="settings-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="game-settings-heading"
-        tabIndex={-1}
-      >
-        <div className="settings-dialog-header">
-          <h2 id="game-settings-heading">{messages.settingsHeading}</h2>
-          <GameButton variant="control" className="settings-close" aria-label={messages.closeSettingsLabel} onClick={close}>×</GameButton>
-        </div>
+    <GameDialog open={open} container={portalContainer} dialogRef={dialogRef} className="game-preferences-dialog"
+      title={messages.menuLabel} closeLabel={messages.closeDialogLabel} onClose={close}>
         <LanguageDropdown locale={locale} setLocale={setLocale} messages={messages} dialogRef={dialogRef} />
         <div className="audio-controls settings-audio" role="group" aria-label={messages.soundSettingsLabel}>
           <GameButton
@@ -193,7 +181,6 @@ export function GameSettings({ locale, setLocale, messages, preferences, toggle,
             onClick={() => toggle('music')}
           >{messages.musicLabel}</GameButton>
         </div>
-      </section>
-    </div>, portalContainer.current)}
+    </GameDialog>
   </>;
 }

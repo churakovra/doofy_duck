@@ -51,15 +51,15 @@ export function formatCountUnit(locale: Locale, kind: CountKind, count: number):
   }
   if (locale === 'en') return kind === 'coin'
     ? (count === 1 ? 'coin' : 'coins')
-    : `in-game ${count === 1 ? 'Star' : 'Stars'}`;
+    : count === 1 ? 'Star' : 'Stars';
   const mod10 = Math.abs(count) % 10;
   const mod100 = Math.abs(count) % 100;
   if (kind === 'coin') {
     return mod10 === 1 && mod100 !== 11 ? 'монета'
       : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'монеты' : 'монет';
   }
-  return mod10 === 1 && mod100 !== 11 ? 'игровая звезда'
-    : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'игровые звезды' : 'игровых звёзд';
+  return mod10 === 1 && mod100 !== 11 ? 'звезда'
+    : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? 'звезды' : 'звёзд';
 }
 
 export function formatNumber(locale: Locale, count: number): string {

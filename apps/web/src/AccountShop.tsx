@@ -1,13 +1,14 @@
-import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { AccountApi, AccountApiError } from './account-api';
 import { accountShopAppearance, type Equipment } from './account-shop-assets';
 import { createPurchaseRecovery, formatDecimalBalance, isValidShopQuote, parseWalletBalances, type PurchaseIntent, type ShopCatalog, type ShopCatalogItem, type ShopCurrency, type ShopItemType, type ShopQuote, type WalletBalances } from './account-shop';
+import { BalanceList, CommerceNotice, SegmentedControl, ShopItemCard, type BalanceEntry } from './commerce/CommerceBlocks';
 import { GameButton } from './GameButton';
+import { GameDialog } from './GameDialog';
 import { GameWardrobePreview } from './GameWardrobePreview';
 import type { Locale } from './locale';
 import type { MessageCatalog } from './messages.ru';
-import { useDialogKeyboard } from './useDialogKeyboard';
+import './account-commerce.css';
 
 type Props = {
   api: AccountApi; accountId: string; sessionEpoch: number; locale: Locale; messages: MessageCatalog;
@@ -76,6 +77,9 @@ export function AccountShop({ api, accountId, sessionEpoch, locale, messages, po
   const [notice, setNotice] = useState('');
   const dialogRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const pendingRef = useRef<HTMLElement>(null);
+  const feedbackRef = useRef<HTMLDivElement>(null);
   const scopeRef = useRef({ accountId, sessionEpoch, epoch: 0, mounted: true });
   const quoteRequestRef = useRef(0);
   const equipmentRef = useRef(equipment);
@@ -156,7 +160,19 @@ export function AccountShop({ api, accountId, sessionEpoch, locale, messages, po
   }, [open]);
   useEffect(() => { if (open) void refresh(); }, [open, refresh, sessionEpoch]);
   const close = () => { onOpenChange(false); triggerRef.current?.focus(); };
-  useDialogKeyboard(open, dialogRef, close);
+  useEffect(() => {
+    if (!open || !quote) return;
+    confirmRef.current?.focus();
+    confirmRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, quote]);
+  useEffect(() => {
+    if (!open || !pending) return;
+    pendingRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, pending]);
+  useEffect(() => {
+    if (!open || (!error && !notice)) return;
+    feedbackRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [error, notice, open]);
 
   const skinItem = catalog?.items.find((item) => item.item_type === 'skin' && item.item_id === equipment.skinId);
   const backgroundItem = catalog?.items.find((item) => item.item_type === 'background' && item.item_id === equipment.backgroundId);
@@ -271,70 +287,94 @@ export function AccountShop({ api, accountId, sessionEpoch, locale, messages, po
     }
   };
   const currencyName = (currency: ShopCurrency) => currency === 'FEATHER' ? messages.accountShopCurrencyFeather : messages.accountShopCurrencyStar;
+  const priceLabel = ({ amount, currency }: { amount: string; currency: ShopCurrency }) => `${formatDecimalBalance(amount, locale)} ${currencyName(currency)}`;
   const balance = (currency: ShopCurrency) => wallet ? formatDecimalBalance(wallet[currency], locale) : '—';
   const quotedItem = quote && catalog?.items.find((item) => item.item_type === quote.item_type && item.item_id === quote.item_id);
   const categoryLabel = (itemType: ShopCategory) => itemType === 'skin' ? messages.accountShopDuckCategory : messages.accountShopWorldCategory;
+  const walletEntries: BalanceEntry[] = [
+    { currency: 'FEATHER', label: messages.accountShopCurrencyFeather, value: wallet ? balance('FEATHER') : null },
+    { currency: 'GAME_STAR', label: messages.accountShopCurrencyStar, value: wallet ? balance('GAME_STAR') : null },
+  ];
+  const selectedStatus = !selected ? '' : isSelectedEquipped ? messages.accountShopEquipped
+    : isSelectedOwned ? messages.accountShopOwned
+      : selected.price ? `${formatDecimalBalance(selected.price.amount, locale)} ${currencyName(selected.price.currency)}` : '';
 
   return <>
     <GameButton ref={triggerRef} variant="control" className="account-shop-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={() => open ? close() : onOpenChange(true)}>{messages.accountShopLabel}</GameButton>
-    {open && portalContainer.current && createPortal(<div className="settings-backdrop account-shop-backdrop" onPointerDown={(event) => event.stopPropagation()}>
-      <section ref={dialogRef} className="settings-dialog account-shop-dialog" role="dialog" aria-modal="true" aria-labelledby="account-shop-heading" tabIndex={-1}>
-        <header className="settings-dialog-header"><h2 id="account-shop-heading">{messages.accountShopHeading}</h2><GameButton variant="control" className="settings-close" data-dialog-initial-focus aria-label={messages.closeDialogLabel} onClick={close}>×</GameButton></header>
-        <div className="account-shop-wallet" aria-label={messages.accountShopWallet}>
-          <p><span>{messages.accountShopCurrencyFeather}</span><strong>{wallet ? balance('FEATHER') : '—'}</strong></p>
-          <p><span>{messages.accountShopStarField}</span><strong>{wallet ? balance('GAME_STAR') : '—'}</strong></p>
-          <small>{messages.accountShopStarNote}</small>
-        </div>
-        {!recovery.canRetain && <p className="wallet-access-error" role="alert">{messages.accountShopStorageWarning}</p>}
-        {loadedAccount === accountId && catalog && !catalog.enabled && <p className="wallet-access-error" role="status">{messages.accountShopDisabled}</p>}
-        {busy && loadedAccount !== accountId && <p role="status">{messages.accountShopLoading}</p>}
-        {previewAppearance && selected && <>
-          <GameWardrobePreview appearance={previewAppearance} label={messages.accountShopHeading} />
-          <p className="account-shop-selected"><strong>{selected.display_name[locale]}</strong></p>
-        </>}
-        <div className="account-shop-tabs" role="group" aria-label={messages.accountShopHeading}>
-          {(['skin', 'background'] as ShopCategory[]).map((itemType) => <button key={itemType} type="button" aria-pressed={category === itemType} onClick={() => {
-            if (itemType === categoryRef.current) return;
-            categoryRef.current = itemType;
-            setCategory(itemType);
-            quoteRequestRef.current += 1;
-            setQuote(null);
-            setSelected(catalog?.items.find((item) => item.item_type === itemType) ?? null);
-          }}>{categoryLabel(itemType)}</button>)}
-        </div>
-        <div key={category} className="account-shop-items" role="group" aria-label={category === 'skin' ? messages.accountShopSkins : messages.accountShopWorlds}>
-          {loadedAccount === accountId && catalog?.items.filter((item) => item.item_type === category).map((item) => {
-            const isOwned = owned.has(keyFor(item));
-            const isEquipped = item.item_type === 'skin' ? equipment.skinId === item.item_id : equipment.backgroundId === item.item_id;
-            const isSelected = selected?.item_id === item.item_id && selected.item_type === item.item_type;
-            const price = item.price ? `${formatDecimalBalance(item.price.amount, locale)} ${currencyName(item.price.currency)}` : messages.accountShopOwned;
-            const appearance = accountShopAppearance(item);
-            const swatchColor = item.item_type === 'skin' ? appearance.duck.body : appearance.world.sky;
-            return <button key={`${item.item_type}:${item.item_id}`} type="button" className={`account-shop-item${isSelected ? ' selected' : ''}`} aria-pressed={isSelected} onClick={() => { quoteRequestRef.current += 1; setSelected(item); setQuote(null); }}>
-              <span className="account-shop-swatch" aria-hidden="true" style={{ backgroundColor: `#${swatchColor.toString(16).padStart(6, '0')}` }} />
-              <span className="account-shop-item-title">{item.display_name[locale]}</span>
-              <span className="account-shop-item-price">{isEquipped ? messages.accountShopEquipped : isOwned ? messages.accountShopOwned : price}</span>
-            </button>;
-          })}
-          {catalog && !catalog.items.some((item) => item.item_type === category) && <p>{messages.accountShopUnavailable}</p>}
-        </div>
-        {!quote && <div className="account-shop-actions">
-          {loadedAccount === accountId && selected && (isSelectedEquipped
-            ? <GameButton variant="primary" disabled>{messages.accountShopEquipped}</GameButton>
-            : isSelectedOwned
-              ? <GameButton variant="primary" onClick={() => void equip(selected)} disabled={busy || !canEquipSelected}>{messages.accountShopEquip}</GameButton>
-              : <GameButton variant="primary" onClick={() => void requestQuote(selected)} disabled={busy || !canBuySelected}>{messages.accountShopBuy}{selected.price && ` · ${formatDecimalBalance(selected.price.amount, locale)} ${currencyName(selected.price.currency)}`}</GameButton>)}
-        </div>}
-        {quote && <section className="account-shop-confirmation" aria-label={messages.accountShopConfirm}>
-          <p><strong>{messages.accountShopConfirm}</strong></p>
-          <p>{quotedItem?.display_name[locale] ?? quote.item_id}</p>
-          <GameButton variant="primary" onClick={confirmPurchase} disabled={busy || !recovery.canRetain}>{messages.accountShopBuy} · {formatDecimalBalance(quote.amount, locale)} {currencyName(quote.currency)}</GameButton>
+    <GameDialog open={open} container={portalContainer} dialogRef={dialogRef}
+      title={messages.accountShopHeading} closeLabel={messages.closeDialogLabel} onClose={close}
+      className="account-shop-dialog" backdropClassName="account-shop-backdrop">
+      <div className="account-shop-wallet commerce-wallet-header">
+        <BalanceList entries={walletEntries} label={messages.accountShopWallet} />
+        <small>{messages.accountShopStarNote}</small>
+      </div>
+      {!recovery.canRetain && <CommerceNotice tone="error" className="wallet-access-error">{messages.accountShopStorageWarning}</CommerceNotice>}
+      {loadedAccount === accountId && catalog && !catalog.enabled && <CommerceNotice tone="warning">{messages.accountShopDisabled}</CommerceNotice>}
+      {busy && loadedAccount !== accountId && <CommerceNotice tone="info">{messages.accountShopLoading}</CommerceNotice>}
+      {(error || notice) && <div className="commerce-feedback" ref={feedbackRef}>
+        {error && <CommerceNotice tone="error" className="wallet-access-error">{error}</CommerceNotice>}
+        {error && !pending && <GameButton variant="control" onClick={() => void refresh()} disabled={busy}>{messages.accountShopTryAgain}</GameButton>}
+        {notice && <CommerceNotice tone="success">{notice}</CommerceNotice>}
+      </div>}
+      {previewAppearance && selected && <div className="commerce-preview">
+        <GameWardrobePreview appearance={previewAppearance} label={messages.accountShopHeading} />
+      </div>}
+      {selected && <div className={`account-shop-selected commerce-selected commerce-selected--${isSelectedEquipped ? 'equipped' : isSelectedOwned ? 'owned' : 'available'}`}>
+        <strong>{selected.display_name[locale]}</strong>
+        {selectedStatus && <span>{selectedStatus}</span>}
+      </div>}
+      <SegmentedControl className="account-shop-tabs" label={messages.accountShopHeading} value={category}
+        options={(['skin', 'background'] as ShopCategory[]).map((itemType) => ({ value: itemType, label: categoryLabel(itemType) }))}
+        onChange={(itemType) => {
+          if (itemType === categoryRef.current) return;
+          categoryRef.current = itemType;
+          setCategory(itemType);
+          quoteRequestRef.current += 1;
+          setQuote(null);
+          setSelected(catalog?.items.find((item) => item.item_type === itemType) ?? null);
+        }} />
+      <div key={category} className="account-shop-items commerce-collection" role="group" aria-label={category === 'skin' ? messages.accountShopSkins : messages.accountShopWorlds}>
+        {loadedAccount === accountId && catalog?.items.filter((item) => item.item_type === category).map((item) => {
+          const isOwned = owned.has(keyFor(item));
+          const isEquipped = item.item_type === 'skin' ? equipment.skinId === item.item_id : equipment.backgroundId === item.item_id;
+          const isSelected = selected?.item_id === item.item_id && selected.item_type === item.item_type;
+          const price = item.price ? `${formatDecimalBalance(item.price.amount, locale)} ${currencyName(item.price.currency)}` : messages.accountShopOwned;
+          const appearance = accountShopAppearance(item);
+          const swatchColor = item.item_type === 'skin' ? appearance.duck.body : appearance.world.sky;
+          return <ShopItemCard key={`${item.item_type}:${item.item_id}`}
+            name={item.display_name[locale]}
+            priceLabel={isEquipped ? messages.accountShopEquipped : isOwned ? messages.accountShopOwned : price}
+            state={isEquipped ? 'equipped' : isOwned ? 'owned' : 'available'}
+            swatchColor={`#${swatchColor.toString(16).padStart(6, '0')}`}
+            selected={isSelected}
+            onSelect={() => { quoteRequestRef.current += 1; setSelected(item); setQuote(null); }} />;
+        })}
+        {catalog && !catalog.items.some((item) => item.item_type === category) && <p className="commerce-empty">{messages.accountShopUnavailable}</p>}
+      </div>
+      {!quote && selected && loadedAccount === accountId && <div className="account-shop-actions commerce-action-bar">
+        {isSelectedEquipped
+          ? <GameButton variant="primary" disabled>{messages.accountShopEquipped}</GameButton>
+          : isSelectedOwned
+            ? <GameButton variant="primary" onClick={() => void equip(selected)} disabled={busy || !canEquipSelected}>{messages.accountShopEquip}</GameButton>
+            : <GameButton variant="primary" onClick={() => void requestQuote(selected)} disabled={busy || !canBuySelected}
+                aria-label={selected.price ? `${messages.accountShopBuy} ${priceLabel(selected.price)}` : undefined}>{selected.price ? priceLabel(selected.price) : messages.accountShopBuy}</GameButton>}
+      </div>}
+      {quote && <section className="account-shop-confirmation commerce-confirmation" aria-label={messages.accountShopConfirm}>
+        <p><strong>{messages.accountShopConfirm}</strong></p>
+        <p className="commerce-confirmation-item"><span>{quotedItem?.display_name[locale] ?? quote.item_id}</span><strong>{formatDecimalBalance(quote.amount, locale)} {currencyName(quote.currency)}</strong></p>
+        <div className="commerce-confirmation-actions">
+          <GameButton ref={confirmRef} variant="primary" onClick={confirmPurchase} disabled={busy || !recovery.canRetain}
+            aria-label={`${messages.accountShopBuy} ${priceLabel(quote)}`}>{priceLabel(quote)}</GameButton>
           <GameButton variant="control" onClick={() => setQuote(null)} disabled={busy}>{messages.accountShopCancel}</GameButton>
-        </section>}
-        {loadedAccount === accountId && pending?.accountId === accountId && <section className="account-shop-pending" role="status"><p>{messages.accountShopPending}</p><GameButton variant="control" onClick={() => void resolvePending(pending)} disabled={busy}>{messages.accountShopResolve}</GameButton><GameButton variant="control" onClick={() => void submitPurchase(pending)} disabled={busy}>{messages.accountShopRetry}</GameButton></section>}
-        {error && <><p className="wallet-access-error" role="alert">{error}</p>{!pending && <GameButton variant="control" onClick={() => void refresh()} disabled={busy}>{messages.accountShopTryAgain}</GameButton>}</>}
-        {notice && <p role="status">{notice}</p>}
-      </section>
-    </div>, portalContainer.current)}
+        </div>
+      </section>}
+      {loadedAccount === accountId && pending?.accountId === accountId && <section ref={pendingRef} className="account-shop-pending commerce-pending" role="status">
+        <CommerceNotice tone="warning">{messages.accountShopPending}</CommerceNotice>
+        <div className="commerce-pending-actions">
+          <GameButton variant="control" onClick={() => void resolvePending(pending)} disabled={busy}>{messages.accountShopResolve}</GameButton>
+          <GameButton variant="control" onClick={() => void submitPurchase(pending)} disabled={busy}>{messages.accountShopRetry}</GameButton>
+        </div>
+      </section>}
+    </GameDialog>
   </>;
 }

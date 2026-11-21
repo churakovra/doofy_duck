@@ -78,9 +78,9 @@ describe('count wording', () => {
   });
 
   it.each([
-    ['ru', 1, '1 игровая звезда'], ['ru', 2, '2 игровые звезды'], ['ru', 5, '5 игровых звёзд'],
-    ['en', 1, '1 in-game Star'], ['en', 2, '2 in-game Stars'],
-  ] as const)('formats in-game Stars in %s for count %i', (locale, count, expected) => {
+    ['ru', 1, '1 звезда'], ['ru', 2, '2 звезды'], ['ru', 5, '5 звёзд'],
+    ['en', 1, '1 Star'], ['en', 2, '2 Stars'],
+  ] as const)('formats Stars in %s for count %i', (locale, count, expected) => {
     expect(formatCount(locale, 'gameStar', count)).toBe(expected);
   });
 
@@ -108,7 +108,7 @@ describe('LocaleProvider', () => {
     expect(formatCount('en', 'score', 7)).toBe('7 points');
     expect(formatCount('ru', 'coin', 0)).toBe('0 монет');
     expect(formatCount('en', 'coin', 0)).toBe('0 coins');
-    expect(formatCount('en', 'gameStar', 0)).toBe('0 in-game Stars');
+    expect(formatCount('en', 'gameStar', 0)).toBe('0 Stars');
   });
 
   it('keeps the startup error fallback translated when its child fails', () => {

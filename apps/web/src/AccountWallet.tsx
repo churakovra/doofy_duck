@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { formatDecimalBalance, parseWalletBalances, type WalletBalances } from './account-shop';
+import { BalanceList, CommerceNotice, CurrencyToken, type BalanceEntry } from './commerce/CommerceBlocks';
 import type { AccountApi } from './account-api';
 import type { Locale } from './locale';
 import type { MessageCatalog } from './messages.ru';
+import './account-commerce.css';
 
 export type WalletSettlementStatus = 'pending' | 'ineligible' | 'actionable_failure' | 'unavailable' | 'committed' | null;
 type Props = {
@@ -143,18 +145,28 @@ export function AccountWallet({ api, accountId, sessionEpoch, locale, messages, 
   const featherValue = balances ? formatDecimalBalance(balances.FEATHER, locale) : '—';
   const starValue = balances ? formatDecimalBalance(balances.GAME_STAR, locale) : '—';
   const accessibleSummary = `${messages.walletSummaryLabel}. ${messages.accountShopCurrencyFeather}: ${featherValue}; ${messages.accountShopCurrencyStar}: ${starValue}`;
+  const headingId = useId();
+  const balanceEntries: BalanceEntry[] = [
+    { currency: 'FEATHER', label: messages.accountShopCurrencyFeather, value: balances ? featherValue : null },
+    { currency: 'GAME_STAR', label: messages.accountShopCurrencyStar, value: balances ? starValue : null },
+  ];
 
   return <div className={`account-wallet${walletError || settlementIssue ? ' has-sync-issue' : ''}`} onPointerDown={(event) => event.stopPropagation()}>
-    <button ref={triggerRef} type="button" className="wallet-summary-button" aria-label={accessibleSummary} aria-haspopup="dialog" aria-expanded={open} aria-controls="account-wallet-popup" onClick={toggleFromTrigger}>
-      <span className="wallet-total"><svg className="wallet-token coin-token" aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.2" fill="#f0bd45" stroke="#a96f16" strokeWidth="1.2" /><circle cx="10" cy="10" r="6.1" fill="none" stroke="#ffedaa" strokeWidth="0.8" /><path d="m10 6.1 2.2 3.9-2.2 3.9-2.2-3.9z" fill="#fff2bd" stroke="#b47b20" strokeWidth="0.7" /></svg><strong title={featherValue}>{featherValue}</strong></span>
-      <span className="wallet-total"><span className="wallet-token star-token" aria-hidden="true">★</span><strong title={starValue}>{starValue}</strong></span>
+    <button ref={triggerRef} type="button" className="wallet-summary-button commerce-wallet-summary" aria-label={accessibleSummary} aria-haspopup="dialog" aria-expanded={open} aria-controls="account-wallet-popup" onClick={toggleFromTrigger}>
+      <span className="wallet-total commerce-wallet-total"><CurrencyToken currency="FEATHER" /><strong title={featherValue}>{featherValue}</strong></span>
+      <span className="wallet-total commerce-wallet-total"><CurrencyToken currency="GAME_STAR" /><strong title={starValue}>{starValue}</strong></span>
       {(walletError || settlementIssue) && <span className="wallet-sync-indicator" aria-hidden="true" />}
     </button>
-    {open && <div ref={popupRef} id="account-wallet-popup" className="wallet-popup" role="dialog" aria-label={messages.walletPopupHeading}>
-      <strong>{messages.walletPopupHeading}</strong>
-      {walletError && <><p className="wallet-popup-error" role="alert">{messages.walletReadFailed}</p>{balances && <p>{messages.walletStale}</p>}</>}
-      {settlementFailureCopy && <p className="wallet-popup-error" role="alert">{settlementFailureCopy}</p>}
-      <button type="button" className="wallet-refresh-button" onClick={retry} disabled={loading}>{messages.walletRetry}</button>
+    {open && <div ref={popupRef} id="account-wallet-popup" className="wallet-popup commerce-wallet-popup" role="dialog" aria-labelledby={headingId}>
+      <div className="commerce-popup-heading">
+        <strong id={headingId}>{messages.walletPopupHeading}</strong>
+        {(walletError || settlementIssue) && <span className="wallet-sync-indicator" aria-hidden="true" />}
+      </div>
+      <BalanceList entries={balanceEntries} />
+      {walletError && <CommerceNotice tone="error" className="wallet-popup-error">{messages.walletReadFailed}</CommerceNotice>}
+      {walletError && balances && <p className="commerce-stale">{messages.walletStale}</p>}
+      {settlementFailureCopy && <CommerceNotice tone="error" className="wallet-popup-error">{settlementFailureCopy}</CommerceNotice>}
+      <button type="button" className="wallet-refresh-button commerce-refresh" onClick={retry} disabled={loading}>{messages.walletRetry}</button>
     </div>}
   </div>;
 }
