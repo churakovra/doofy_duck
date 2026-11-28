@@ -2,9 +2,10 @@
 
 Doofy Duck is an account-backed Telegram Mini App game in development. React and
 PixiJS render a deterministic TypeScript simulation; a TypeScript service independently replays and verifies runs;
-a Python platform manages accounts, wallets and cosmetics in PostgreSQL. The
-[product vision](docs/PRODUCT_VISION.md) describes intended features; this is not
-yet a commercial release.
+a Python platform manages accounts, wallets and cosmetics in PostgreSQL. This is not
+yet a commercial release. There is no anonymous practice mode: local startup uses a
+development Telegram identity, production requires real Telegram sign-in, and
+browser-only balances are never imported into account wallets.
 
 ## Run locally
 

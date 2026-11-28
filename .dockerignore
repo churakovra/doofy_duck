@@ -3,10 +3,10 @@
 .env
 .env.*
 !.env.example
-local-docs/
 .codex/
 .agents/
 .aws/
+.worktrees/
 node_modules/
 **/node_modules/
 **/.venv/

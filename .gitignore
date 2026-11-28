@@ -10,8 +10,8 @@ apps/web/playwright-report/
 .env.*
 !.env.example
 
-/local-docs/
 /.agent-workflow/
+/.worktrees/
 
 # Python backend tooling and local credentials
 **/.venv/

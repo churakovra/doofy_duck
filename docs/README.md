@@ -1,8 +1,8 @@
 # Documentation map
 
 Start with the [root README](../README.md) for setup and current capabilities.
-The [product vision](PRODUCT_VISION.md) describes the intended product.
-The [code map](ARCHITECTURE.md) identifies source ownership.
+The [code map](ARCHITECTURE.md) identifies source ownership. Product intent is not
+stored in this repository; it lives in the separate internal product documentation.
 
 | Document | Use it for |
 | --- | --- |
