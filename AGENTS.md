@@ -17,14 +17,18 @@ Read the nearest component `AGENTS.md` and the current topic documentation for d
 
 This repository contains code and engineering documentation only. Product intent,
 requirements and open product questions live in the separate internal documentation
-repository at `../doofy_duck_docs`; it is not part of this repository and must not be
+repository in the `doofy_duck_docs` folder next to this repository's main working
+copy (`../doofy_duck_docs` from the main checkout, `../../doofy_duck_docs` from a
+worktree under `.worktrees/`). It is not part of this repository and must not be
 copied into it.
 
 - Treat that folder as read-only input. Do not edit it from a code session.
 - If a behaviour is missing from the product requirements, stop and get it decided
   there. Do not infer product rules from the current code and do not invent them.
-- Requirements carry stable IDs (`P-xx`). Cite the ID in the branch description,
-  commit body or pull request when a change implements or alters it.
+- Requirements carry stable IDs (`P-xx`). Cite the ID alone in the branch
+  description, commit body or pull request when a change implements or alters it.
+  Never quote requirement text, and never add a link or path into the internal
+  repository in committed files.
 - Code documents describe implemented behaviour only. Keep product intent distinct
   from implemented behaviour, and report contradictions instead of silently
   resolving them.
@@ -46,7 +50,8 @@ before reporting done:
 ```sh
 npm run check                     # types, lint, tests, web build
 npm run check:backend             # Python: ruff, mypy, pytest; Core: tsc, vitest
-npm run check:backend:integration # needs TEST_DATABASE_URL variables
+npm run check:backend:integration # needs PLATFORM_TEST_DATABASE_URL,
+                                  # ECONOMY_TEST_DATABASE_URL, CORE_TEST_DATABASE_URL
 npm run check:backend:smoke       # cross-service smoke, needs the local stack
 ```
 

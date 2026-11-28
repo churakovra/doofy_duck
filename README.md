@@ -27,7 +27,8 @@ stops Vite; `make stop` stops the containers without deleting database data.
 Local credentials and development authentication are not for public deployment.
 Production uses validated Telegram launch data; see [Telegram setup](docs/TELEGRAM_BOT_SETUP.md).
 The local economy is enabled unless explicitly disabled in `.env.dev`; production
-activation is separate. Coins and Stars are not Telegram Stars.
+activation is separate. In the delivered code, coins and Stars are internal
+balances: XTR top-ups and Stars payouts are not implemented.
 
 ## Checks
 
