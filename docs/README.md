@@ -1,8 +1,8 @@
 # Documentation map
 
 Start with the [root README](../README.md) for setup and current capabilities.
-The [code map](ARCHITECTURE.md) identifies source ownership. Product intent is not
-stored in this repository; it lives in the separate internal product documentation.
+The [code map](ARCHITECTURE.md) identifies source ownership. This directory
+documents implemented behavior and operations.
 
 | Document | Use it for |
 | --- | --- |

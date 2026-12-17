@@ -1,6 +1,9 @@
-# Doofy Duck
+# Doofy Duck contributor guide
 
-Doofy Duck is a development foundation for an account-backed Telegram Mini App game. React/PixiJS presents a shared TypeScript simulation, TypeScript Core verifies runs, and Python/PostgreSQL provide identity, account and economy services. Read [README.md](README.md) for current scope and startup commands.
+Doofy Duck is an account-backed Telegram Mini App game. React/PixiJS presents a
+shared TypeScript simulation, TypeScript Core verifies runs, and Python/PostgreSQL
+provide identity, account and economy services. Read [README.md](README.md) for
+scope and startup commands.
 
 ## Repository map
 
@@ -13,34 +16,16 @@ Doofy Duck is a development foundation for an account-backed Telegram Mini App g
 
 Read the nearest component `AGENTS.md` and the current topic documentation for details.
 
-## Product intent
-
-This repository contains code and engineering documentation only. Product intent,
-requirements and open product questions live in the separate internal documentation
-repository in the `doofy_duck_docs` folder next to this repository's main working
-copy (`../doofy_duck_docs` from the main checkout, `../../doofy_duck_docs` from a
-worktree under `.worktrees/`). It is not part of this repository and must not be
-copied into it.
-
-- Treat that folder as read-only input. Do not edit it from a code session.
-- If a behaviour is missing from the product requirements, stop and get it decided
-  there. Do not infer product rules from the current code and do not invent them.
-- Requirements carry stable IDs (`P-xx`). Cite the ID alone in the branch
-  description, commit body or pull request when a change implements or alters it.
-  Never quote requirement text, and never add a link or path into the internal
-  repository in committed files.
-- Code documents describe implemented behaviour only. Keep product intent distinct
-  from implemented behaviour, and report contradictions instead of silently
-  resolving them.
-
-## Workflow
+## Conventions
 
 - Branch from `master` using `feature/`, `fix/`, `docs/` or `chore/` prefixes.
-- Use git worktrees under `.worktrees/` for parallel work; it is ignored and not
-  committed. Remove a worktree when its branch is finished.
 - Commit in coherent units with an imperative subject. Do not mix unrelated
   refactors or formatting churn into a behavioural change.
-- Push to `origin` and open a pull request for anything beyond a trivial fix.
+- Code documents describe implemented behaviour only. If a change alters a rule
+  or contract, update the relevant doc and tests in the same change.
+- Keep issued simulation identities, historical fixtures and migrations
+  compatible; do not regenerate frozen fixtures for unrelated changes.
+- Never commit credentials, local `.env*` files or generated build output.
 
 ## Verification
 
@@ -60,11 +45,5 @@ State which checks were skipped and why.
 
 ## Ignored and local-only paths
 
-`.env*` (except `.env.example`), `.agent-workflow/`, `.worktrees/`
-and tool caches are not committed. Never commit credentials or local environment
-files, and never copy internal product documents into this repository.
-
-## Instruction scope
-
-Follow system, developer, and user instructions before repository guidance.
-Use component instructions for local context. Check the code and contracts for current behavior.
+`.env*` (except `.env.example`), `.worktrees/` and tool caches are not committed.
+Never commit credentials or local environment files.
